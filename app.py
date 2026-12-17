@@ -1,61 +1,63 @@
 
 import streamlit as st
 import pandas as pd
+import plotly.express as px
 from datetime import date, timedelta
 
+# =====================================================
+# NETPULSE AI | ENTERPRISE NETWORK OPERATIONS PLATFORM
+# =====================================================
+
 st.set_page_config(
-    page_title="NETPULSE AI | Network Operations Center",
+    page_title="NETPULSE AI",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# =========================================
-# SESSION DATA
-# =========================================
+# ---------------- SESSION STATE ----------------
 
-if "logged_in" not in st.session_state:
-    st.session_state.logged_in = False
-
-if "email" not in st.session_state:
-    st.session_state.email = ""
-
-if "role" not in st.session_state:
-    st.session_state.role = "Admin"
-
-if "tickets" not in st.session_state:
-    st.session_state.tickets = [
-        {"Ticket": "NET-1001", "Issue": "ILL bandwidth high",
+defaults = {
+    "logged_in": False,
+    "email": "",
+    "role": "Admin",
+    "tickets": [
+        {"ID": "NET-1001", "Issue": "ILL bandwidth approaching threshold",
          "Priority": "High", "Status": "Open"},
-        {"Ticket": "NET-1002", "Issue": "Firewall capacity",
+        {"ID": "NET-1002", "Issue": "Firewall client capacity",
          "Priority": "Critical", "Status": "Open"},
-        {"Ticket": "NET-1003", "Issue": "Network latency",
+        {"ID": "NET-1003", "Issue": "WAN latency spike",
          "Priority": "Medium", "Status": "Investigating"}
+    ],
+    "invoices": [
+        {"Vendor": "Tata ILL", "Circuit": "Chennai",
+         "Cycle": "Monthly", "Amount": 25000,
+         "Due Date": date.today() + timedelta(days=15),
+         "Status": "Upcoming"},
+        {"Vendor": "ACT", "Circuit": "Bangalore",
+         "Cycle": "Quarterly", "Amount": 45000,
+         "Due Date": date.today() + timedelta(days=25),
+         "Status": "Upcoming"},
+        {"Vendor": "Airtel ILL", "Circuit": "Coimbatore",
+         "Cycle": "Yearly", "Amount": 120000,
+         "Due Date": date.today() + timedelta(days=40),
+         "Status": "Upcoming"}
     ]
+}
 
-if "invoices" not in st.session_state:
-    st.session_state.invoices = [
-        {"Vendor": "Tata ILL", "Cycle": "Monthly",
-         "Amount": 25000, "Due Date": date.today()+timedelta(days=15)},
-        {"Vendor": "ACT", "Cycle": "Quarterly",
-         "Amount": 45000, "Due Date": date.today()+timedelta(days=25)},
-        {"Vendor": "Airtel ILL", "Cycle": "Yearly",
-         "Amount": 120000, "Due Date": date.today()+timedelta(days=40)}
-    ]
+for key, value in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
 
-# =========================================
-# PROFESSIONAL THEME
-# =========================================
+
+# ---------------- THEME ----------------
 
 st.markdown("""
 <style>
-.stApp {
-    background: #0B1220;
-    color: #E5E7EB;
-}
 
-[data-testid="stAppViewContainer"] {
-    background: #0B1220;
+.stApp {
+    background: #0B1120;
+    color: #E5E7EB;
 }
 
 [data-testid="stHeader"] {
@@ -63,17 +65,22 @@ st.markdown("""
 }
 
 .block-container {
-    padding-top: 2rem;
+    padding-top: 1.8rem;
     padding-bottom: 3rem;
+    max-width: 1500px;
 }
 
-h1, h2, h3, h4, p, label {
-    color: #F1F5F9;
+h1, h2, h3, h4 {
+    color: #F8FAFC !important;
+}
+
+p, label, span {
+    color: inherit;
 }
 
 [data-testid="stSidebar"] {
     background: #111C32;
-    border-right: 1px solid #283650;
+    border-right: 1px solid #263650;
 }
 
 [data-testid="stSidebar"] * {
@@ -81,9 +88,9 @@ h1, h2, h3, h4, p, label {
 }
 
 [data-testid="stMetric"] {
-    background: #17243B;
-    border: 1px solid #2C3B57;
-    border-radius: 13px;
+    background: #17243A;
+    border: 1px solid #293A56;
+    border-radius: 12px;
     padding: 18px;
 }
 
@@ -99,23 +106,23 @@ h1, h2, h3, h4, p, label {
     color: #86EFAC !important;
 }
 
+div[data-testid="stForm"] {
+    background: #17243A;
+    border: 1px solid #344663;
+    border-radius: 15px;
+    padding: 24px;
+}
+
 input, textarea {
-    background: #17243B !important;
+    background: #17243A !important;
     color: #FFFFFF !important;
-    border: 1px solid #354765 !important;
+    border-color: #43536F !important;
 }
 
 div[data-baseweb="select"] > div {
-    background: #17243B !important;
-    color: white !important;
-    border-color: #354765 !important;
-}
-
-div[data-testid="stForm"] {
-    background: #17243B;
-    padding: 24px;
-    border: 1px solid #354765;
-    border-radius: 16px;
+    background: #17243A !important;
+    color: #FFFFFF !important;
+    border-color: #43536F !important;
 }
 
 div.stButton > button,
@@ -123,147 +130,132 @@ div[data-testid="stFormSubmitButton"] button {
     background: #7655D9;
     color: white;
     border: 1px solid #7655D9;
-    border-radius: 9px;
+    border-radius: 8px;
     font-weight: 600;
+    min-height: 42px;
 }
 
 div.stButton > button:hover,
 div[data-testid="stFormSubmitButton"] button:hover {
     background: #9275EB;
     color: white;
-    border-color: #9275EB;
 }
 
 [data-testid="stDataFrame"] {
-    border: 1px solid #354765;
+    border: 1px solid #344663;
     border-radius: 10px;
 }
 
 hr {
-    border-color: #354765;
+    border-color: #293A56;
 }
 
-.login-background {
-    background: linear-gradient(140deg, #111C32, #25204C);
-    border: 1px solid #354765;
-    border-radius: 20px;
-    padding: 38px 30px;
-    min-height: 470px;
-}
-
-.brand-title {
-    color: #FFFFFF;
-    font-size: 36px;
-    font-weight: 800;
-    letter-spacing: 1px;
-}
-
-.brand-subtitle {
-    color: #A5B4CF;
-    font-size: 11px;
-    letter-spacing: 3px;
-}
-
-.login-title {
-    color: #FFFFFF;
-    font-size: 32px;
-    font-weight: 750;
-}
-
-.login-description {
-    color: #CBD5E1;
-    font-size: 15px;
-    line-height: 1.8;
+[data-testid="stFileUploader"] {
+    background: #17243A;
+    border: 1px dashed #536582;
+    border-radius: 10px;
+    padding: 12px;
 }
 
 .login-card {
-    background: #17243B;
-    border: 1px solid #354765;
-    border-radius: 20px;
-    padding: 30px;
-    min-height: 470px;
+    background: #17243A;
+    border: 1px solid #344663;
+    border-radius: 18px;
+    padding: 28px;
 }
 
-.small-muted {
+.small-caption {
     color: #94A3B8;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 
-# =========================================
+# ---------------- HELPER FUNCTIONS ----------------
+
+def section_title(title, subtitle=None):
+    st.subheader(title)
+    if subtitle:
+        st.caption(subtitle)
+
+
+def show_table(data):
+    st.dataframe(
+        pd.DataFrame(data),
+        use_container_width=True,
+        hide_index=True
+    )
+
+
+def create_ticket(issue, priority):
+    number = 1001 + len(st.session_state.tickets)
+    st.session_state.tickets.append({
+        "ID": f"NET-{number}",
+        "Issue": issue,
+        "Priority": priority,
+        "Status": "Open"
+    })
+
+
+# =====================================================
 # LOGIN PAGE
-# =========================================
+# =====================================================
 
 if not st.session_state.logged_in:
 
-    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("<br><br>", unsafe_allow_html=True)
 
-    left, right = st.columns([1.05, 1], gap="large")
+    left, right = st.columns([1, 1], gap="large")
 
     with left:
 
-        st.markdown("""
-        <div class="login-background">
+        st.markdown("## 🛡️ NETPULSE AI")
 
-            <div class="brand-title">🛡️ NETPULSE AI</div>
+        st.caption("NETWORK INTELLIGENCE PLATFORM")
 
-            <div class="brand-subtitle">
-                NETWORK INTELLIGENCE PLATFORM
-            </div>
+        st.markdown("<br><br>", unsafe_allow_html=True)
 
-            <br><br><br>
+        st.markdown("# Intelligent Networks.")
+        st.markdown("# Smarter Security.")
+        st.markdown("# Complete Control.")
 
-            <div class="login-title">
-                Intelligent Networks.<br>
-                Smarter Security.<br>
-                Complete Control.
-            </div>
+        st.write(
+            "A centralized platform for network monitoring, "
+            "firewall management, AI analytics and IT operations."
+        )
 
-            <br>
+        st.markdown("<br>", unsafe_allow_html=True)
 
-            <div class="login-description">
-                Your centralized platform for network monitoring,
-                firewall security, bandwidth intelligence and
-                IT infrastructure management.
-            </div>
+        st.markdown("**PLATFORM CAPABILITIES**")
 
-            <br>
+        st.markdown("🟣 Real-time Network Monitoring")
+        st.markdown("🟣 AI Bandwidth Forecasting")
+        st.markdown("🟣 Firewall & Security Management")
+        st.markdown("🟣 Network Anomaly Detection")
+        st.markdown("🟣 ISP / ILL Billing Management")
 
-            <p>◈ Real-time Network Monitoring</p>
-            <p>◈ AI Bandwidth Forecasting</p>
-            <p>◈ Intelligent Firewall Monitoring</p>
-            <p>◈ Network Anomaly Detection</p>
-            <p>◈ ILL Billing & Invoice Management</p>
+        st.markdown("<br>", unsafe_allow_html=True)
 
-            <br>
-
-            <div class="small-muted">
-                NETWORK OPERATIONS CENTER | VERSION 2.0
-            </div>
-
-        </div>
-        """, unsafe_allow_html=True)
+        st.caption("NETWORK OPERATIONS CENTER | VERSION 3.0")
 
     with right:
 
-        st.markdown("""
-        <div class="login-card">
+        st.markdown(
+            '<div class="login-card">',
+            unsafe_allow_html=True
+        )
 
-            <div class="login-title">Welcome Back</div>
+        st.markdown("## Welcome Back")
 
-            <div class="login-description">
-                Sign in to access your Network Operations Center.
-            </div>
+        st.caption(
+            "Sign in to access your Network Operations Center."
+        )
 
-            <br>
+        st.markdown("<br>", unsafe_allow_html=True)
 
-        </div>
-        """, unsafe_allow_html=True)
-
-        with st.form("netpulse_login"):
+        with st.form("login_form"):
 
             email = st.text_input(
                 "Work Email",
@@ -281,12 +273,12 @@ if not st.session_state.logged_in:
                 ["Admin", "IT Support", "User"]
             )
 
-            login = st.form_submit_button(
+            submit = st.form_submit_button(
                 "SIGN IN  →",
                 use_container_width=True
             )
 
-            if login:
+            if submit:
 
                 if email.strip() and password:
 
@@ -297,104 +289,110 @@ if not st.session_state.logged_in:
                     st.rerun()
 
                 else:
-                    st.error("Please enter your email and password.")
 
-        st.markdown("""
-        <div style="text-align:right; padding-top:8px;">
-        <a href="https://passwordreset.microsoftonline.com/"
-           target="_blank"
-           style="color:#A78BFA;font-weight:600;
-           text-decoration:none;">
-           Forgot Password?
-        </a>
-        </div>
+                    st.error(
+                        "Please enter your email and password."
+                    )
 
-        <br>
+        st.markdown(
+            "[Forgot Password?](https://passwordreset.microsoftonline.com/)"
+        )
 
-        <div style="text-align:center;color:#94A3B8;font-size:13px;">
-        🔒 Authorized Personnel Only
-        <br><br>
-        NETPULSE AI | Network Security Center
-        </div>
-        """, unsafe_allow_html=True)
+        st.caption("🔒 Authorized Personnel Only")
+
+        st.markdown("</div>", unsafe_allow_html=True)
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        st.caption(
+            "NETPULSE AI | Network Security Center"
+        )
 
     st.stop()
 
 
-# =========================================
-# SIDEBAR
-# =========================================
+# =====================================================
+# SIDEBAR NAVIGATION
+# =====================================================
 
-st.sidebar.markdown("""
-<div style="padding:12px 0;">
-<div style="font-size:25px;font-weight:800;color:white;">
-🛡️ NETPULSE AI
-</div>
-<div style="font-size:10px;letter-spacing:2px;color:#A5B4CF;">
-NETWORK OPERATIONS CENTER
-</div>
-</div>
-""", unsafe_allow_html=True)
+st.sidebar.markdown("## 🛡️ NETPULSE AI")
+st.sidebar.caption("NETWORK OPERATIONS CENTER")
+st.sidebar.divider()
+
+navigation = {
+    "OVERVIEW": [
+        "Dashboard",
+        "Network Monitoring",
+        "Bandwidth Forecast"
+    ],
+    "SECURITY": [
+        "Firewall Monitoring",
+        "Blocked Websites",
+        "Anomaly Detection",
+        "AI Log Analyst"
+    ],
+    "OPERATIONS": [
+        "Ticket Management",
+        "ILL Billing",
+        "Reports"
+    ],
+    "ADMINISTRATION": [
+        "User Management",
+        "Settings"
+    ]
+}
+
+pages = []
+
+for group, items in navigation.items():
+    st.sidebar.caption(group)
+    for item in items:
+        pages.append(item)
+
+page = st.sidebar.radio(
+    "Navigate",
+    pages,
+    label_visibility="collapsed"
+)
 
 st.sidebar.divider()
 
-pages = [
-    "Overview",
-    "Network Monitoring",
-    "Bandwidth Forecast",
-    "Firewall Monitoring",
-    "Blocked Websites",
-    "Anomaly Detection",
-    "AI Log Analyst",
-    "Ticket Management",
-    "ILL Billing & Invoices",
-    "Reports",
-    "User Management",
-    "Security & Settings"
-]
-
-page = st.sidebar.radio("NAVIGATION", pages)
-
-st.sidebar.divider()
-
-st.sidebar.markdown("### Account")
+st.sidebar.caption("SIGNED IN AS")
 st.sidebar.write(st.session_state.email)
-st.sidebar.caption("Role: " + st.session_state.role)
+st.sidebar.caption("ROLE: " + st.session_state.role)
 
 if st.sidebar.button("Sign Out", use_container_width=True):
     st.session_state.logged_in = False
     st.rerun()
 
 st.sidebar.divider()
-st.sidebar.caption("NETPULSE AI v2.0")
-st.sidebar.caption("Demonstration Environment")
+st.sidebar.caption("NETPULSE AI v3.0")
+st.sidebar.caption("Demo environment")
 
 
-# =========================================
-# COMMON HEADER
-# =========================================
+# =====================================================
+# MAIN HEADER
+# =====================================================
 
-st.markdown("""
-<div style="display:flex;align-items:center;gap:10px;">
-<div style="font-size:26px;font-weight:800;color:#FFFFFF;">
-NETWORK INTELLIGENCE CENTER
-</div>
-</div>
-<div style="color:#94A3B8;font-size:13px;">
-Centralized Network Monitoring & Security Management
-</div>
-""", unsafe_allow_html=True)
+st.markdown("## NETPULSE AI")
+
+st.caption(
+    "Network Intelligence & Security Management Platform"
+)
 
 st.divider()
 
 
-# =========================================
-# 1. OVERVIEW
-# =========================================
+# =====================================================
+# 1. DASHBOARD
+# =====================================================
 
-if page == "Overview":
+if page == "Dashboard":
 
-    st.subheader("Executive Overview")
+    section_title(
+        "Executive Dashboard",
+        "Live operational overview — demonstration data"
+    )
 
     c1, c2, c3, c4 = st.columns(4)
 
@@ -403,9 +401,9 @@ if page == "Overview":
     c3.metric("Active Anomalies", "04")
     c4.metric("Open Tickets", len(st.session_state.tickets))
 
-    st.markdown("### Network Bandwidth Utilization")
+    st.markdown("### Network Performance")
 
-    chart = pd.DataFrame({
+    traffic = pd.DataFrame({
         "Time": [
             "08:00", "09:00", "10:00", "11:00",
             "12:00", "13:00", "14:00", "15:00",
@@ -414,166 +412,255 @@ if page == "Overview":
         "Bandwidth": [42, 48, 53, 49, 65, 61, 72, 68, 74, 68]
     })
 
-    st.line_chart(chart.set_index("Time"))
+    fig = px.area(
+        traffic,
+        x="Time",
+        y="Bandwidth",
+        title="Bandwidth Utilization (%)"
+    )
+
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="#0B1120",
+        plot_bgcolor="#17243A",
+        font_color="#E5E7EB"
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
 
     left, right = st.columns(2)
 
     with left:
 
-        st.markdown("### Infrastructure Status")
-        st.success("Primary ILL - Operational")
-        st.success("Firewall - Operational")
-        st.success("Network connectivity - Operational")
+        section_title("Infrastructure Health")
+
+        st.success("Primary ILL — Operational")
+        st.success("Firewall — Operational")
+        st.success("Network connectivity — Operational")
 
     with right:
 
-        st.markdown("### Intelligent Alerts")
+        section_title("Critical Alerts")
+
+        st.error("Firewall client capacity: 49 / 50")
         st.warning("Bandwidth forecast approaching 80%")
-        st.error("Firewall capacity: 49 / 50")
         st.info("Blocked website events detected")
 
 
-# =========================================
+# =====================================================
 # 2. NETWORK MONITORING
-# =========================================
+# =====================================================
 
 elif page == "Network Monitoring":
 
-    st.subheader("Network Infrastructure Monitoring")
+    section_title(
+        "Network Monitoring",
+        "ISP connections and network performance"
+    )
 
     a, b, c = st.columns(3)
 
     a.metric("Primary ILL", "Online")
-    b.metric("Latency", "24 ms")
+    b.metric("Average Latency", "24 ms")
     c.metric("Packet Loss", "0.2%")
 
-    network = pd.DataFrame([
-        ["Chennai", "Tata ILL", "100 Mbps", "Online"],
-        ["Bangalore", "ACT", "200 Mbps", "Online"],
-        ["Coimbatore", "Airtel", "100 Mbps", "Online"],
-        ["Kauvery", "Tata ILL", "100 Mbps", "Online"]
-    ], columns=["Location", "ISP", "Bandwidth", "Status"])
+    network = [
+        {"Location": "Chennai", "ISP": "Tata ILL",
+         "Bandwidth": "100 Mbps", "IP": "192.168.1.1",
+         "Status": "Online"},
+        {"Location": "Bangalore", "ISP": "ACT",
+         "Bandwidth": "200 Mbps", "IP": "192.168.2.1",
+         "Status": "Online"},
+        {"Location": "Coimbatore", "ISP": "Airtel",
+         "Bandwidth": "100 Mbps", "IP": "192.168.3.1",
+         "Status": "Online"},
+        {"Location": "Kauvery", "ISP": "Tata ILL",
+         "Bandwidth": "100 Mbps", "IP": "192.168.4.1",
+         "Status": "Online"}
+    ]
 
-    st.dataframe(network, use_container_width=True)
+    show_table(network)
+
+    st.info("Sample network records. Live monitoring requires SNMP or ISP integration.")
 
 
-# =========================================
+# =====================================================
 # 3. BANDWIDTH FORECAST
-# =========================================
+# =====================================================
 
 elif page == "Bandwidth Forecast":
 
-    st.subheader("AI Bandwidth Forecasting")
+    section_title(
+        "AI Bandwidth Forecasting",
+        "Historical utilization and upgrade planning"
+    )
 
     a, b, c = st.columns(3)
 
     a.metric("Current Usage", "68.4%")
-    b.metric("Forecast Usage", "86%")
-    c.metric("Alert Threshold", "80%")
+    b.metric("Forecast Peak", "86%")
+    c.metric("Upgrade Threshold", "80%")
 
-    st.progress(0.684)
+    forecast = pd.DataFrame({
+        "Month": ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+        "Usage": [48, 53, 58, 62, 72, 86]
+    })
 
-    st.warning("Demo prediction: Link may exceed 80% utilization next month.")
+    fig = px.line(
+        forecast,
+        x="Month",
+        y="Usage",
+        markers=True,
+        title="Illustrative Monthly Bandwidth Forecast"
+    )
 
-    st.markdown("### Forecasting Workflow")
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="#0B1120",
+        plot_bgcolor="#17243A",
+        font_color="#E5E7EB"
+    )
 
-    st.write("1. Daily SNMP / ILL data collection")
-    st.write("2. Historical bandwidth analysis")
-    st.write("3. Prophet / LSTM forecasting")
-    st.write("4. 80% threshold monitoring")
-    st.write("5. Outlook / Teams alert notification")
+    st.plotly_chart(fig, use_container_width=True)
 
-    st.caption("Forecast figures are demonstration data, not model predictions.")
+    st.warning("Demo forecast: projected utilization exceeds the 80% threshold.")
+
+    st.markdown("### Forecast Process")
+
+    st.write("1. Collect daily SNMP / ILL measurements.")
+    st.write("2. Validate historical bandwidth data.")
+    st.write("3. Train Prophet or LSTM model.")
+    st.write("4. Predict utilization for the coming month.")
+    st.write("5. Send Outlook / Teams upgrade alerts.")
+
+    st.caption("Chart values are illustrative, not trained-model predictions.")
 
 
-# =========================================
+# =====================================================
 # 4. FIREWALL MONITORING
-# =========================================
+# =====================================================
 
 elif page == "Firewall Monitoring":
 
-    st.subheader("Firewall Capacity & Security Monitoring")
+    section_title(
+        "Firewall Monitoring",
+        "Vendor selection and client capacity management"
+    )
 
     firewall = st.selectbox(
-        "Select Firewall Vendor",
+        "Firewall Vendor",
         [
             "Fortinet FortiGate",
             "Sophos",
             "Cisco",
-            "TP-Link Omada",
             "Palo Alto",
+            "TP-Link Omada",
             "MikroTik",
             "Other"
         ]
     )
 
-    st.write("Selected firewall:", firewall)
+    st.write("Selected vendor:", firewall)
 
     st.markdown("### Client Capacity")
 
-    maximum = st.number_input(
-        "Maximum Configured Clients",
-        min_value=1,
-        max_value=10000,
-        value=50
-    )
+    a, b = st.columns(2)
 
-    connected = st.number_input(
-        "Currently Connected Clients",
-        min_value=0,
-        max_value=10000,
-        value=49
-    )
+    with a:
+        maximum = st.number_input(
+            "Maximum Client Capacity",
+            min_value=1,
+            value=50
+        )
+
+    with b:
+        connected = st.number_input(
+            "Connected Clients",
+            min_value=0,
+            max_value=10000,
+            value=49
+        )
 
     remaining = maximum - connected
 
-    a, b, c = st.columns(3)
+    x, y, z = st.columns(3)
 
-    a.metric("Connected", connected)
-    b.metric("Maximum", maximum)
-    c.metric("Available", remaining)
+    x.metric("Connected", connected)
+    y.metric("Maximum", maximum)
+    z.metric("Available Slots", remaining)
 
     st.progress(min(connected / maximum, 1.0))
 
     if remaining <= 1:
-        st.error("CRITICAL: Firewall client capacity nearly full.")
-
+        st.error("CRITICAL: Firewall client capacity nearly reached.")
     elif remaining <= 5:
-        st.warning("WARNING: Firewall capacity approaching limit.")
-
+        st.warning("WARNING: Firewall client capacity approaching limit.")
     else:
         st.success("Firewall capacity normal.")
 
-    st.info("Real-time firewall monitoring requires vendor API integration.")
+    st.markdown("### Firewall Alert Configuration")
+
+    threshold = st.number_input(
+        "Alert when remaining client slots reach",
+        min_value=0,
+        value=1
+    )
+
+    if remaining <= threshold:
+        st.error("Alert condition matched. Email notification integration is pending.")
+
+    st.info("Live firewall information requires authorized vendor API integration.")
 
 
-# =========================================
+# =====================================================
 # 5. BLOCKED WEBSITES
-# =========================================
+# =====================================================
 
 elif page == "Blocked Websites":
 
-    st.subheader("Firewall Website Access Monitoring")
+    section_title(
+        "Blocked Website Monitoring",
+        "Review firewall-denied access attempts"
+    )
 
-    websites = pd.DataFrame([
+    events = pd.DataFrame([
         ["09:14", "192.168.1.105", "example-site.com", "Blocked"],
         ["09:22", "192.168.1.110", "social-site.com", "Blocked"],
         ["10:05", "192.168.1.115", "unknown-site.com", "Blocked"],
         ["10:41", "192.168.1.105", "example-site.com", "Blocked"]
-    ], columns=["Time", "Source IP", "Website", "Action"])
+    ], columns=[
+        "Time", "Source IP", "Website", "Firewall Action"
+    ])
 
-    st.dataframe(websites, use_container_width=True)
+    st.dataframe(events, use_container_width=True)
 
-    st.info("Sample firewall logs. Actual user and website identification requires firewall log integration.")
+    st.markdown("### Search Access Events")
+
+    search = st.text_input("Search by IP or website")
+
+    if search:
+        filtered = events[
+            events.astype(str).apply(
+                lambda col: col.str.contains(
+                    search, case=False, na=False
+                )
+            ).any(axis=1)
+        ]
+        st.dataframe(filtered, use_container_width=True)
+
+    st.info("Demo events. Real user identification requires firewall logs and authorized identity integration.")
 
 
-# =========================================
+# =====================================================
 # 6. ANOMALY DETECTION
-# =========================================
+# =====================================================
 
 elif page == "Anomaly Detection":
 
-    st.subheader("Network Anomaly Detection")
+    section_title(
+        "Network Anomaly Detection",
+        "Unusual traffic and latency patterns"
+    )
 
     anomalies = pd.DataFrame([
         ["192.168.1.105", "Latency Spike", "High", "Open"],
@@ -584,58 +671,70 @@ elif page == "Anomaly Detection":
 
     st.dataframe(anomalies, use_container_width=True)
 
-    st.write("Planned detection engine: Isolation Forest / Autoencoder.")
+    st.markdown("### Planned Detection Engine")
+
+    st.write("- Isolation Forest")
+    st.write("- Autoencoder")
+    st.write("- Historical traffic baseline")
+    st.write("- Automatic incident generation")
+
+    st.caption("Current anomaly records are sample data.")
 
 
-# =========================================
+# =====================================================
 # 7. AI LOG ANALYST
-# =========================================
+# =====================================================
 
 elif page == "AI Log Analyst":
 
-    st.subheader("AI Router & Firewall Log Analyst")
+    section_title(
+        "AI Network Log Analyst",
+        "Router, switch and firewall log investigation"
+    )
 
     log = st.text_area(
-        "Paste Router / Firewall Log",
-        height=160
+        "Paste sanitized network log",
+        height=180,
+        placeholder="Paste router or firewall log here..."
     )
 
     if st.button("Analyze Log"):
 
-        if log:
+        if log.strip():
 
-            low = log.lower()
+            text = log.lower()
 
-            if "deny" in low or "blocked" in low:
-
+            if "deny" in text or "blocked" in text:
                 st.warning("Firewall access denial detected.")
+                st.write("Suggested review: Firewall policy, matched rule and repeated attempts.")
 
-                st.write("Recommendation: Review firewall policy and matched security rule.")
-
-            elif "timeout" in low or "latency" in low:
-
+            elif "timeout" in text or "latency" in text:
                 st.warning("Possible network connectivity issue.")
+                st.write("Suggested review: WAN connectivity, packet loss and interface status.")
 
-                st.write("Recommendation: Check WAN connectivity and packet loss.")
+            elif "down" in text or "disconnect" in text:
+                st.error("Possible link or interface failure.")
+                st.write("Suggested review: Interface status, cable, power and upstream connectivity.")
 
             else:
-
-                st.info("Further investigation required.")
+                st.info("No matching demo rule. Further investigation required.")
 
         else:
+            st.error("Enter a log first.")
 
-            st.error("Enter a log before analysis.")
-
-    st.caption("Current analyzer is rule-based demonstration logic, not a connected LLM.")
+    st.caption("Rule-based demo. No real LLM or automated remediation is connected.")
 
 
-# =========================================
+# =====================================================
 # 8. TICKET MANAGEMENT
-# =========================================
+# =====================================================
 
 elif page == "Ticket Management":
 
-    st.subheader("IT Network Incident Management")
+    section_title(
+        "IT Incident Management",
+        "Network and infrastructure issue tracking"
+    )
 
     st.dataframe(
         pd.DataFrame(st.session_state.tickets),
@@ -651,67 +750,67 @@ elif page == "Ticket Management":
             ["Low", "Medium", "High", "Critical"]
         )
 
+        description = st.text_area("Incident Description")
+
         if st.button("Create Ticket"):
 
             if issue.strip():
-
-                number = 1001 + len(st.session_state.tickets)
-
-                st.session_state.tickets.append({
-                    "Ticket": "NET-" + str(number),
-                    "Issue": issue,
-                    "Priority": priority,
-                    "Status": "Open"
-                })
-
+                create_ticket(issue, priority)
                 st.success("Ticket created successfully.")
                 st.rerun()
-
             else:
-                st.error("Enter incident details.")
+                st.error("Incident title is required.")
 
 
-# =========================================
+# =====================================================
 # 9. ILL BILLING
-# =========================================
+# =====================================================
 
-elif page == "ILL Billing & Invoices":
+elif page == "ILL Billing":
 
-    st.subheader("Internet Leased Line Billing Management")
-
-    st.markdown("### Vendor Invoice Records")
-
-    st.dataframe(
-        pd.DataFrame(st.session_state.invoices),
-        use_container_width=True
+    section_title(
+        "ILL Billing & Invoice Management",
+        "Internet Leased Line vendor payments and renewals"
     )
+
+    invoice_data = pd.DataFrame(st.session_state.invoices)
+
+    st.dataframe(invoice_data, use_container_width=True)
+
+    total = sum(item["Amount"] for item in st.session_state.invoices)
+
+    a, b = st.columns(2)
+
+    a.metric("Total Recorded Invoice Value", f"₹{total:,.2f}")
+    b.metric("Invoice Records", len(st.session_state.invoices))
 
     st.markdown("### Add New Invoice")
 
     with st.form("invoice_form"):
 
-        vendor = st.text_input("ISP Vendor")
+        vendor = st.text_input("ISP Vendor Name")
 
-        circuit = st.text_input("Circuit ID / Office")
+        circuit = st.text_input("Circuit ID / Office Location")
 
         cycle = st.selectbox(
-            "Payment Cycle",
+            "Billing Cycle",
             ["Monthly", "Quarterly", "Yearly"]
         )
 
         amount = st.number_input(
             "Invoice Amount (INR)",
-            min_value=0.0
+            min_value=0.0,
+            step=1000.0
         )
 
         due = st.date_input(
-            "Next Due Date",
+            "Next Payment Due Date",
             value=date.today() + timedelta(days=15)
         )
 
-        invoice = st.file_uploader(
-            "Upload Invoice PDF",
-            type=["pdf"]
+        uploaded_file = st.file_uploader(
+            "Upload Invoice",
+            type=["pdf", "png", "jpg", "jpeg"]
         )
 
         save = st.form_submit_button("Save Invoice")
@@ -722,112 +821,125 @@ elif page == "ILL Billing & Invoices":
 
                 st.session_state.invoices.append({
                     "Vendor": vendor,
+                    "Circuit": circuit,
                     "Cycle": cycle,
                     "Amount": amount,
-                    "Due Date": due
+                    "Due Date": due,
+                    "Status": "Upcoming"
                 })
 
-                st.success("Invoice record added.")
+                st.success("Invoice details added.")
 
-                if invoice:
-                    st.info("Invoice selected. Permanent storage integration is pending.")
+                if uploaded_file:
+                    st.info("File received for this demo session. Permanent storage is not yet configured.")
+
+                st.rerun()
 
             else:
                 st.error("Enter vendor and circuit details.")
 
     st.markdown("### Payment Reminder Schedule")
 
-    st.write("• 15 days before due date - Reminder")
-    st.write("• 7 days before due date - Reminder")
-    st.write("• 3 days before due date - Urgent reminder")
-    st.write("• Due date - Payment notification")
-    st.write("• Overdue - Escalation notification")
+    st.write("• 15 days before: Payment reminder")
+    st.write("• 7 days before: Follow-up")
+    st.write("• 3 days before: Urgent reminder")
+    st.write("• Due date: Payment due notification")
+    st.write("• Overdue: Escalation")
+
+    st.caption("Automated email reminders and permanent invoice storage require backend integration.")
 
 
-# =========================================
+# =====================================================
 # 10. REPORTS
-# =========================================
+# =====================================================
 
 elif page == "Reports":
 
-    st.subheader("Network Analytics & Reports")
+    section_title(
+        "Network Reports",
+        "Download operational reports"
+    )
 
     report = pd.DataFrame([
         ["Bandwidth Utilization", "68.4%", "Normal"],
         ["Firewall Clients", "49 / 50", "Critical"],
-        ["Network Uptime", "99.92%", "Normal"]
+        ["Network Uptime", "99.92%", "Normal"],
+        ["Open Tickets", len(st.session_state.tickets), "Review"]
     ], columns=["Metric", "Value", "Status"])
 
     st.dataframe(report, use_container_width=True)
 
     st.download_button(
-        "Download Report",
+        "Download Report CSV",
         report.to_csv(index=False),
         file_name="NETPULSE_Report.csv",
         mime="text/csv"
     )
 
 
-# =========================================
+# =====================================================
 # 11. USER MANAGEMENT
-# =========================================
+# =====================================================
 
 elif page == "User Management":
 
-    st.subheader("User & Role Management")
+    section_title(
+        "User Management",
+        "Application roles and access levels"
+    )
 
-    users = pd.DataFrame([
-        ["Admin", "Full Access"],
-        ["IT Support", "Network Management"],
-        ["User", "View Access"]
+    roles = pd.DataFrame([
+        ["Admin", "Full administrative access"],
+        ["IT Support", "Network and incident management"],
+        ["User", "Read-only dashboard access"]
     ], columns=["Role", "Permissions"])
 
-    st.dataframe(users, use_container_width=True)
+    st.dataframe(roles, use_container_width=True)
 
-    st.info("Production role-based authorization will be connected to Microsoft Entra ID.")
+    st.info("Actual user provisioning and permissions must be implemented using server-side authorization and Microsoft Entra ID.")
 
 
-# =========================================
-# 12. SECURITY SETTINGS
-# =========================================
+# =====================================================
+# 12. SETTINGS
+# =====================================================
 
-elif page == "Security & Settings":
+elif page == "Settings":
 
-    st.subheader("Security & Integration Settings")
+    section_title(
+        "Application Settings",
+        "Integration and security configuration"
+    )
 
     st.markdown("### Identity Management")
-    st.write("Planned identity provider: Microsoft Entra ID")
+    st.write("Planned provider: Microsoft Entra ID")
 
-    st.markdown("### Notification Services")
-    st.write("Planned email provider: Microsoft 365 Outlook")
-    st.write("Planned collaboration provider: Microsoft Teams")
+    st.markdown("### Notifications")
+    st.write("Planned email: Microsoft 365 Outlook")
+    st.write("Planned collaboration: Microsoft Teams")
 
-    st.markdown("### Firewall Integrations")
+    st.markdown("### Firewall Vendors")
 
     st.write("- Fortinet")
     st.write("- Sophos")
     st.write("- Cisco")
-    st.write("- TP-Link Omada")
     st.write("- Palo Alto")
+    st.write("- TP-Link Omada")
     st.write("- MikroTik")
 
     st.warning(
-        "Demonstration environment. Production deployment requires "
-        "secure authentication, HTTPS, persistent database storage, "
-        "audit logs and authorized API integrations."
+        "Demo environment. Production deployment requires "
+        "secure authentication, HTTPS, persistent storage, "
+        "audit logging and approved integrations."
     )
 
 
-# =========================================
+# =====================================================
 # FOOTER
-# =========================================
+# =====================================================
 
 st.divider()
 
-st.markdown("""
-<div style="text-align:center;color:#94A3B8;font-size:12px;">
-NETPULSE AI | NETWORK INTELLIGENCE & SECURITY MANAGEMENT
-<br><br>
-VERSION 2.0 | DEMONSTRATION ENVIRONMENT
-</div>
-""", unsafe_allow_html=True)
+st.caption(
+    "NETPULSE AI | Network Intelligence & Security Management | "
+    "Version 3.0 | Demo Environment"
+)
