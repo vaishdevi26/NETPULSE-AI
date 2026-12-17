@@ -1,507 +1,90 @@
-
-import streamlit as st
-import hmac
-
-# ============================================================
-# NETPULSE AI - ENTERPRISE SIGN IN
-# ============================================================
-
-st.set_page_config(
-    page_title="NETPULSE AI | Sign In",
-    page_icon="🛡️",
-    layout="wide",
-    initial_sidebar_state="collapsed"
-)
-
-# ============================================================
-# SESSION STATE
-# ============================================================
-
-defaults = {
-    "authenticated": False,
-    "user_email": "",
-    "user_role": "",
-    "theme": "Dark",
-    "show_password": False
-}
-
-for key, value in defaults.items():
-    if key not in st.session_state:
-        st.session_state[key] = value
-
-# ============================================================
-# THEME
-# ============================================================
-
-theme = st.session_state.theme
-
-if theme == "Dark":
-    BG = "#0B0D25"
-    CARD = "#292941"
-    TEXT = "#FFFFFF"
-    MUTED = "#B9B9CC"
-    INPUT = "#34344D"
-    BORDER = "#484862"
-    ACCENT = "#7138F5"
-else:
-    BG = "#F2F3FA"
-    CARD = "#FFFFFF"
-    TEXT = "#19213A"
-    MUTED = "#64748B"
-    INPUT = "#F4F5FA"
-    BORDER = "#D9DDEA"
-    ACCENT = "#6941C6"
-
-# ============================================================
-# CSS - CYBERSECURITY DESIGN
-# ============================================================
-
-st.markdown(f"""
-<style>
-
-#MainMenu, footer, header {{
-    visibility: hidden;
-}}
-
-.stApp {{
-    background:
-        radial-gradient(
-            ellipse at 20% 90%,
-            rgba(104, 64, 230, 0.20),
-            transparent 45%
-        ),
-        radial-gradient(
-            ellipse at 85% 100%,
-            rgba(30, 125, 220, 0.17),
-            transparent 42%
-        ),
-        {BG};
-    color: {TEXT};
-}}
-
-.stApp::before {{
-    content: "";
-    position: fixed;
-    inset: 45% 0 0 0;
-    pointer-events: none;
-    z-index: 0;
-    background-image: radial-gradient(
-        circle,
-        rgba(155, 145, 240, 0.55) 1.5px,
-        transparent 2px
-    );
-    background-size: 19px 19px;
-    mask-image: linear-gradient(
-        to top,
-        black,
-        transparent 95%
-    );
-    opacity: 0.30;
-}}
-
-.block-container {{
-    max-width: 1500px;
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
-    position: relative;
-    z-index: 1;
-}}
-
-h1, h2, h3, h4, p, label {{
-    color: {TEXT} !important;
-}}
-
-.brand-title {{
-    font-size: 43px;
-    font-weight: 800;
-    letter-spacing: 2px;
-    color: {TEXT};
-}}
-
-.brand-subtitle {{
-    color: {MUTED};
-    font-size: 12px;
-    letter-spacing: 5px;
-    margin-top: 12px;
-}}
-
-.brand-shield {{
-    font-size: 65px;
-    color: {ACCENT};
-}}
-
-.hero-heading {{
-    font-size: 38px;
-    font-weight: 800;
-    line-height: 1.4;
-    color: {TEXT};
-    margin-top: 85px;
-}}
-
-.hero-description {{
-    font-size: 16px;
-    line-height: 1.9;
-    color: {MUTED};
-    max-width: 590px;
-    margin-top: 22px;
-}}
-
-.feature-list {{
-    color: {TEXT};
-    font-size: 14px;
-    line-height: 2.5;
-    margin-top: 28px;
-}}
-
-.login-card {{
-    background: {CARD};
-    border: 1px solid {BORDER};
-    border-radius: 24px;
-    padding: 35px;
-    min-height: 650px;
-    box-shadow: 0 20px 65px rgba(0,0,0,0.16);
-}}
-
-.login-title {{
-    color: {TEXT};
-    font-size: 35px;
-    font-weight: 750;
-}}
-
-.login-subtitle {{
-    color: {MUTED};
-    font-size: 14px;
-}}
-
-.stTextInput input {{
-    background: {INPUT} !important;
-    color: {TEXT} !important;
-    border: 1px solid {BORDER} !important;
-    border-radius: 25px !important;
-    min-height: 49px;
-    padding-left: 18px;
-}}
-
-.stTextInput label {{
-    color: {TEXT} !important;
-    font-weight: 600;
-}}
-
-.stButton button,
-.stFormSubmitButton button {{
-    background: {ACCENT} !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 30px !important;
-    min-height: 49px;
-    font-weight: 700;
-    width: 100%;
-}}
-
-.stButton button:hover,
-.stFormSubmitButton button:hover {{
-    filter: brightness(1.15);
-}}
-
-.stCheckbox label {{
-    color: {MUTED} !important;
-}}
-
-a {{
-    color: #A78BFA !important;
-}}
-
-.footer {{
-    color: {MUTED};
-    font-size: 12px;
-    text-align: center;
-    padding: 25px 0;
-}}
-
-[data-testid="stVerticalBlockBorderWrapper"] {{
-    border-color: {BORDER} !important;
-    border-radius: 18px;
-    background: {CARD};
-}}
-
-@media(max-width: 800px) {{
-    .brand-title {{
-        font-size: 30px;
-    }}
-    .hero-heading {{
-        font-size: 28px;
-        margin-top: 35px;
-    }}
-}}
-
-</style>
-""", unsafe_allow_html=True)
-
-# ============================================================
-# TOP BAR - THEME SELECTION
-# ============================================================
-
-top1, top2 = st.columns([7, 2])
-
-with top2:
-    selected_theme = st.radio(
-        "Theme",
-        ["Dark", "Light"],
-        horizontal=True,
-        label_visibility="collapsed",
-        index=0 if theme == "Dark" else 1
-    )
-
-    if selected_theme != theme:
-        st.session_state.theme = selected_theme
-        st.rerun()
-
-# ============================================================
-# AUTHENTICATION
-# ============================================================
-
-def authenticate(email, password):
-
-    users = st.secrets.get("users", {})
-    account = users.get(email.strip().lower())
-
-    if not account:
-        return False, None
-
-    stored_password = str(account.get("password", ""))
-
-    if hmac.compare_digest(password, stored_password):
-        return True, account.get("role", "User")
-
-    return False, None
-
-
-def logout():
-    st.session_state.authenticated = False
-    st.session_state.user_email = ""
-    st.session_state.user_role = ""
-    st.rerun()
-
-
-# ============================================================
-# AUTHENTICATED VIEW
-# ============================================================
-
-if st.session_state.authenticated:
-
-    st.markdown(
-        f"""
-        <div class="login-card">
-            <div class="brand-title">🛡️ NETPULSE AI</div>
-            <br>
-            <div class="login-title">Welcome to your Network Operations Center</div>
-            <p class="login-subtitle">
-                Your account has been authenticated.
-            </p>
-            <br>
-            <b>Signed in:</b> {st.session_state.user_email}
-            <br><br>
-            <b>Role:</b> {st.session_state.user_role}
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    if st.button("SIGN OUT", use_container_width=True):
-        logout()
-
-    st.info(
-        "Connect the existing NETPULSE AI dashboard modules "
-        "to this authenticated application view."
-    )
-
-    st.stop()
-
-# ============================================================
-# MAIN LOGIN LAYOUT
-# ============================================================
-
-left, right = st.columns(
-    [1.12, 0.88],
-    gap="large"
-)
-
-# ============================================================
-# LEFT SIDE - PROJECT EXPLANATION
-# ============================================================
-
-with left:
-
-    st.markdown(
-        f"""
-        <div style="padding:45px 20px 20px 15px;">
-
-            <div>
-                <span class="brand-shield">◈</span>
-                <span class="brand-title"> NETPULSE AI</span>
-            </div>
-
-            <div class="brand-subtitle">
-                NETWORK INTELLIGENCE PLATFORM
-            </div>
-
-            <div class="hero-heading">
-                Intelligent Networks.<br>
-                Smarter Security.<br>
-                Complete Control.
-            </div>
-
-            <div class="hero-description">
-                NETPULSE AI is an integrated network intelligence
-                and IT operations platform designed to monitor
-                network infrastructure, identify security threats,
-                predict bandwidth requirements and simplify
-                enterprise IT administration.
-            </div>
-
-            <div class="feature-list">
-
-                ◈ &nbsp; Real-Time Network Monitoring<br>
-
-                ◈ &nbsp; AI-Based Bandwidth Forecasting<br>
-
-                ◈ &nbsp; Firewall & Website Access Monitoring<br>
-
-                ◈ &nbsp; Network Anomaly Detection<br>
-
-                ◈ &nbsp; ILL Billing & Invoice Management<br>
-
-                ◈ &nbsp; Microsoft 365 & IT Administration<br>
-
-                ◈ &nbsp; Intelligent Log Analysis
-
-            </div>
-
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-# ============================================================
-# RIGHT SIDE - SIGN IN
-# ============================================================
-
-with right:
-
-    st.markdown(
-        '<div style="padding:25px 10px 10px 10px;"></div>',
-        unsafe_allow_html=True
-    )
-
-    with st.container(border=True):
-
-        st.markdown(
-            """
-            <div class="login-title">Sign in</div>
-            <br>
-            <div class="login-subtitle">
-                Sign in to access your Network Operations Center.
-            </div>
-            <br><br>
-            """,
-            unsafe_allow_html=True
-        )
-
-        with st.form("netpulse_login", clear_on_submit=False):
-
-            email = st.text_input(
-                "E-mail Address",
-                placeholder="name@company.com"
-            )
-
-            password = st.text_input(
-                "Password",
-                placeholder="Enter your password",
-                type=(
-                    "default"
-                    if st.session_state.show_password
-                    else "password"
-                )
-            )
-
-            show = st.checkbox(
-                "Show password",
-                value=st.session_state.show_password
-            )
-
-            st.markdown(" ")
-
-            submitted = st.form_submit_button(
-                "SIGN IN  →",
-                use_container_width=True
-            )
-
-            if show != st.session_state.show_password:
-                st.session_state.show_password = show
+        ids = events["Event ID"].astype(str).tolist()
+        selected_event = st.selectbox("Select event to update",ids)
+        resolution_note = st.text_area("Work performed / resolution notes",placeholder="Example: ISP reset ONT; link stable after repeated tests.")
+        new_status = st.selectbox("Incident status",["Open","In Progress","Resolved","Closed"])
+        if st.button("Update incident status"):
+            idx = st.session_state.network_events.index[st.session_state.network_events["Event ID"].astype(str)==selected_event]
+            if len(idx):
+                st.session_state.network_events.loc[idx,"Status"] = new_status
+                if resolution_note.strip():
+                    old_note = str(st.session_state.network_events.loc[idx[0],"Resolution"])
+                    st.session_state.network_events.loc[idx,"Resolution"] = old_note + " | " + resolution_note.strip()
+                st.success("Incident updated.")
                 st.rerun()
 
-            if submitted:
 
-                if not email.strip() or not password:
-                    st.error(
-                        "Please enter your email address and password."
-                    )
+def data_export():
+    st.subheader("Data centre & report exports")
+    st.caption("Download network measurements, circuit inventory, outage history, incidents and billing data for monthly reviews.")
+    exports = [
+        ("Network event / downtime history", st.session_state.network_events, "netpulse_network_events.csv"),
+        ("Broadband & ILL circuit register", st.session_state.circuits, "netpulse_circuit_inventory.csv"),
+        ("ILL invoices & billing register", st.session_state.invoices, "netpulse_ill_invoices.csv"),
+        ("IT incident register", st.session_state.tickets, "netpulse_incidents.csv"),
+        ("Firewall / website access events", st.session_state.firewall_events, "netpulse_firewall_events.csv"),
+    ]
+    for title, frame, filename in exports:
+        with st.container(border=True):
+            x,y = st.columns([4,1])
+            with x:
+                st.markdown(f"**{title}**")
+                st.caption(f"{len(frame)} records · CSV format · Opens in Excel")
+            with y:
+                st.download_button("Download CSV",frame.to_csv(index=False).encode("utf-8"),filename,"text/csv",key=f"export_{filename}")
+    st.markdown("### Export selected date range")
+    st.caption("Date-range export applies to network event history. Timestamp values retain seconds and timezone offset.")
+    if not st.session_state.network_events.empty:
+        parsed = pd.to_datetime(st.session_state.network_events["Timestamp"],errors="coerce",utc=True)
+        min_date = parsed.min().date()
+        max_date = parsed.max().date()
+        start_date,end_date = st.date_input("Event date range",value=(min_date,max_date),key="export_date_range")
+        dated = st.session_state.network_events.copy()
+        dated["_parsed"] = parsed
+        if start_date and end_date:
+            dated = dated[(dated["_parsed"].dt.date >= start_date) & (dated["_parsed"].dt.date <= end_date)]
+        dated = dated.drop(columns=["_parsed"])
+        st.write(f"Matching records: **{len(dated)}**")
+        st.download_button("Download selected date range",dated.to_csv(index=False).encode("utf-8"),
+                           "netpulse_selected_date_range.csv","text/csv",key="range_export")
+    st.warning("Current demo stores records in Streamlit session state. For durable history across restarts and users, connect a central database (PostgreSQL/Azure SQL) and object storage, with access controls and backups.")
 
-                elif "@" not in email:
-                    st.error("Please enter a valid email address.")
 
-                else:
-
-                    success, role = authenticate(email, password)
-
-                    if success:
-
-                        st.session_state.authenticated = True
-                        st.session_state.user_email = (
-                            email.strip().lower()
-                        )
-                        st.session_state.user_role = role
-
-                        st.rerun()
-
-                    else:
-                        st.error(
-                            "Invalid email or password. "
-                            "Please try again."
-                        )
-
-        st.markdown(
-            """
-            <div style="text-align:right; padding:5px 0 15px 0;">
-                <a href="https://passwordreset.microsoftonline.com/">
-                    Forgot Password?
-                </a>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
+# ------------------------------- App -------------------------------
+if not st.session_state.authenticated:
+    login()
+else:
+    with st.sidebar:
+        st.markdown("<div class='np-brand' style='font-size:19px'><span class='np-shield' style='width:38px;height:38px'>♢</span>NETPULSE AI</div><div class='np-kicker' style='letter-spacing:2px'>NETWORK OPERATIONS CENTER</div>",unsafe_allow_html=True)
+        st.write("")
+        st.caption(st.session_state.user_email)
+        st.caption("Role: "+st.session_state.user_role)
         st.divider()
-
-        st.markdown(
-            f"""
-            <div style="text-align:center;color:{MUTED};font-size:12px;">
-                🔒 Secure Enterprise Access
-                <br><br>
-                Authorized personnel only.
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-    st.markdown(
-        """
-        <div class="footer">
-            NETPULSE AI | Network Intelligence Platform
-            <br>
-            © 2026 NETPULSE AI. All rights reserved.
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+        st.session_state.page=st.radio("NAVIGATION",PAGES,index=PAGES.index(st.session_state.page))
+        new_theme=st.radio("APPEARANCE",["Dark","Light"],horizontal=True,index=0 if st.session_state.theme=="Dark" else 1)
+        if new_theme!=st.session_state.theme:
+            st.session_state.theme=new_theme; st.rerun()
+        st.caption("Demo data · Integrations not connected")
+        if st.button("Sign out",use_container_width=True):
+            st.session_state.authenticated=False; st.session_state.user_email=""; st.session_state.user_role=""; st.rerun()
+    h1,h2=st.columns([5,1])
+    with h1:
+        st.title("NETPULSE AI"); st.caption("Network Intelligence & Security Center")
+    with h2:
+        st.markdown("<div style='padding-top:18px;text-align:right'><span class='np-pill'>● DEMO ONLINE</span></div>",unsafe_allow_html=True)
+    st.divider()
+    page=st.session_state.page
+    if page=="Overview": overview()
+    elif page=="Network Monitoring": network_monitoring()
+    elif page=="Broadband & ILL Circuits": broadband_ill_circuits()
+    elif page=="Network Health & Downtime": network_health_downtime()
+    elif page=="Data Export": data_export()
+    elif page=="Bandwidth Forecasting": bandwidth_forecasting()
+    elif page=="Firewall Security": firewall_security()
+    elif page=="Anomaly Detection": anomaly_detection()
+    elif page=="ILL Billing & Invoices": ill_billing()
+    elif page=="Log Intelligence": log_intelligence()
+    elif page=="Microsoft 365 & IT Support": microsoft_it()
+    elif page=="Tickets & Reports": tickets_reports()
+    st.divider()
+    st.caption("NETPULSE AI · Demonstration build · Sample data only · Connect approved integrations before production use.")
 
